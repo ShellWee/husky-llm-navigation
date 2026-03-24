@@ -31,7 +31,7 @@
   ```
 3. Clone this repository:
   ```bash
-  $ git clone https://github.com/Tinker-Twins/Husky.git
+  $ git clone https://github.com/ShellWee/husky-llm-navigation.git
   ```
 4. Change directory back to the Catkin workspace:
   ```bash
