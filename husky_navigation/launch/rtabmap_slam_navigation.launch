@@ -1,0 +1,105 @@
+<?xml version="1.0"?>
+<!--
+  RTAB-Map SLAM + Navigation launch file for Husky robot.
+  Combines RTAB-Map 3D SLAM with move_base (DWA) for autonomous navigation.
+
+  Prerequisites:
+    - sudo apt-get install ros-noetic-rtabmap-ros
+    - export HUSKY_REALSENSE_ENABLED=1
+
+  Usage:
+    roslaunch husky_navigation rtabmap_slam_navigation.launch
+-->
+<launch>
+
+  <!-- Run RTAB-Map SLAM -->
+  <include file="$(find husky_navigation)/launch/rtabmap_slam.launch">
+    <arg name="localization" value="false" />
+  </include>
+
+  <!-- Move Base with DWA for RTAB-Map SLAM Navigation -->
+  <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="screen">
+
+    <!-- Planner selection: DWA local planner -->
+    <param name="base_global_planner" value="navfn/NavfnROS" />
+    <param name="base_local_planner"  value="dwa_local_planner/DWAPlannerROS" />
+
+    <!-- Planner parameters -->
+    <rosparam file="$(find husky_navigation)/config/planner.yaml" command="load" />
+
+    <!-- ================== GLOBAL COSTMAP ================== -->
+    <!-- Rolling window in map frame: allows navigation into unmapped areas -->
+    <!-- As RTAB-Map builds the map, DWA continuously replans around obstacles -->
+    <rosparam ns="global_costmap" subst_value="true">
+      global_frame: map
+      robot_base_frame: base_link
+      rolling_window: true
+      track_unknown_space: false
+      update_frequency: 2.0
+      publish_frequency: 1.0
+      transform_tolerance: 1.0
+      resolution: 0.05
+      width: 40.0
+      height: 40.0
+
+      footprint: [[-0.5, -0.33], [-0.5, 0.33], [0.5, 0.33], [0.5, -0.33]]
+      footprint_padding: 0.01
+
+      plugins:
+        - {name: obstacle_layer,  type: "costmap_2d::ObstacleLayer"}
+        - {name: inflation_layer, type: "costmap_2d::InflationLayer"}
+
+      obstacle_layer:
+        observation_sources: laser
+        laser:
+          data_type: LaserScan
+          topic: /scan
+          marking: true
+          clearing: true
+          inf_is_valid: true
+        obstacle_range: 5.5
+        raytrace_range: 6.0
+
+      inflation_layer:
+        inflation_radius: 0.2
+        cost_scaling_factor: 5.0
+    </rosparam>
+
+    <!-- ================== LOCAL COSTMAP ================== -->
+    <rosparam ns="local_costmap" subst_value="true">
+      global_frame: odom
+      robot_base_frame: base_link
+      rolling_window: true
+      update_frequency: 5.0
+      publish_frequency: 3.0
+      transform_tolerance: 1.0
+      resolution: 0.05
+      width: 6.0
+      height: 6.0
+
+      footprint: [[-0.5, -0.33], [-0.5, 0.33], [0.5, 0.33], [0.5, -0.33]]
+      footprint_padding: 0.01
+
+      plugins:
+        - {name: obstacle_layer,  type: "costmap_2d::ObstacleLayer"}
+        - {name: inflation_layer, type: "costmap_2d::InflationLayer"}
+
+      obstacle_layer:
+        observation_sources: laser
+        laser:
+          data_type: LaserScan
+          topic: /scan
+          marking: true
+          clearing: true
+          inf_is_valid: true
+        obstacle_range: 5.5
+        raytrace_range: 6.0
+
+      inflation_layer:
+        inflation_radius: 0.1
+        cost_scaling_factor: 10.0
+    </rosparam>
+
+  </node>
+
+</launch>

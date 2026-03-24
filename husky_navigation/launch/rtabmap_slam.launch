@@ -1,0 +1,133 @@
+<?xml version="1.0"?>
+<!--
+  RTAB-Map SLAM launch file for Husky robot with Intel RealSense depth camera.
+  Builds a 3D point cloud map using RGB-D SLAM.
+
+  Based on the official rtabmap_launch/rtabmap.launch, adapted for Husky.
+
+  Prerequisites:
+    - sudo apt-get install ros-noetic-rtabmap-ros
+    - export HUSKY_REALSENSE_ENABLED=1
+
+  Usage:
+    roslaunch husky_navigation rtabmap_slam.launch
+-->
+<launch>
+
+  <!-- Input topic arguments -->
+  <arg name="scan_topic"           default="/scan" />
+  <arg name="rgb_topic"            default="/realsense/color/image_raw" />
+  <arg name="depth_topic"          default="/realsense/depth/image_rect_raw" />
+  <arg name="camera_info_topic"    default="/realsense/depth/camera_info" />
+  <arg name="odom_topic"           default="/husky_velocity_controller/odom" />
+
+  <!-- Frame arguments -->
+  <arg name="frame_id"             default="base_link" />
+  <arg name="odom_frame_id"        default="odom" />
+  <arg name="map_frame_id"         default="map" />
+
+  <!-- RTAB-Map configuration arguments -->
+  <arg name="database_path"        default="~/.ros/rtabmap.db" />
+  <arg name="localization"         default="false" />
+  <arg name="rtabmapviz"           default="false" />
+  <arg name="use_scan"             default="true" />
+
+  <!-- Command line args for rtabmap node (e.g., delete_db_on_start) -->
+  <arg     if="$(arg localization)" name="rtabmap_args" default="" />
+  <arg unless="$(arg localization)" name="rtabmap_args" default="--delete_db_on_start" />
+
+  <!-- RTAB-Map nodes under /rtabmap namespace -->
+  <group ns="rtabmap">
+
+    <!-- RTAB-Map SLAM Node -->
+    <node pkg="rtabmap_slam" type="rtabmap" name="rtabmap" output="screen"
+          args="$(arg rtabmap_args)" clear_params="true">
+
+      <!-- Fixed frame parameters -->
+      <param name="frame_id"             type="string" value="$(arg frame_id)" />
+      <param name="odom_frame_id"        type="string" value="$(arg odom_frame_id)" />
+      <param name="map_frame_id"         type="string" value="$(arg map_frame_id)" />
+      <param name="database_path"        type="string" value="$(arg database_path)" />
+
+      <!-- Subscription flags -->
+      <param name="subscribe_depth"      type="bool"   value="true" />
+      <param name="subscribe_rgb"        type="bool"   value="true" />
+      <param name="subscribe_scan"       type="bool"   value="$(arg use_scan)" />
+
+      <!-- TF and transform -->
+      <param name="publish_tf"           type="bool"   value="true" />
+      <param name="wait_for_transform_duration" type="double" value="0.5" />
+      <param name="odom_sensor_sync"     type="bool"   value="true" />
+
+      <!-- Synchronization -->
+      <param name="approx_sync"          type="bool"   value="true" />
+      <param name="topic_queue_size"     type="int"    value="10" />
+      <param name="sync_queue_size"      type="int"    value="30" />
+
+      <!-- Input topic remappings -->
+      <remap from="rgb/image"       to="$(arg rgb_topic)" />
+      <remap from="depth/image"     to="$(arg depth_topic)" />
+      <remap from="rgb/camera_info" to="$(arg camera_info_topic)" />
+      <remap from="scan"            to="$(arg scan_topic)" />
+      <remap from="odom"            to="$(arg odom_topic)" />
+
+      <!-- Output: publish grid map on /map for move_base compatibility -->
+      <remap from="grid_map"        to="/map" />
+
+      <!-- RTAB-Map's internal parameters -->
+
+      <!-- Loop closure detection -->
+      <param name="Rtabmap/DetectionRate"       type="string" value="2" />
+      <param name="Rtabmap/TimeThr"             type="string" value="0" />
+
+      <!-- Localization mode -->
+      <param name="Mem/IncrementalMemory"       type="string" value="$(eval 'true' if not arg('localization') else 'false')" />
+      <param name="Mem/InitWMWithAllNodes"      type="string" value="$(eval 'false' if not arg('localization') else 'true')" />
+      <param name="Mem/STMSize"                 type="string" value="40" />
+
+      <!-- Feature extraction: more features for robust matching -->
+      <param name="Kp/MaxFeatures"              type="string" value="800" />
+      <param name="Kp/DetectorStrategy"         type="string" value="6" /> <!-- GFTT/BRIEF -->
+
+      <!-- Loop closure constraints: proximity-based -->
+      <param name="RGBD/ProximityBySpace"       type="string" value="true" />
+      <param name="RGBD/ProximityMaxGraphDepth" type="string" value="0" />
+      <param name="RGBD/ProximityPathMaxNeighbors" type="string" value="10" />
+      <param name="RGBD/AngularUpdate"          type="string" value="0.05" />
+      <param name="RGBD/LinearUpdate"           type="string" value="0.05" />
+      <param name="RGBD/OptimizeFromGraphEnd"   type="string" value="false" />
+      <param name="RGBD/NeighborLinkRefining"   type="string" value="true" />
+
+      <!-- Grid map parameters (for 2D occupancy grid from depth) -->
+      <param name="Grid/FromDepth"              type="string" value="true" />
+      <param name="Grid/MaxObstacleHeight"      type="string" value="2.0" />
+      <param name="Grid/MinClusterSize"         type="string" value="20" />
+      <param name="Grid/CellSize"               type="string" value="0.05" />
+      <param name="Grid/RangeMax"               type="string" value="5.0" />
+
+      <!-- Optimizer -->
+      <param name="Optimizer/Strategy"          type="string" value="1" /> <!-- g2o -->
+      <param name="Optimizer/Iterations"        type="string" value="10" />
+
+    </node>
+
+    <!-- Visualization (optional) -->
+    <node if="$(arg rtabmapviz)" pkg="rtabmap_viz" type="rtabmap_viz" name="rtabmap_viz"
+          output="screen" clear_params="true">
+      <param name="frame_id"             type="string" value="$(arg frame_id)" />
+      <param name="odom_frame_id"        type="string" value="$(arg odom_frame_id)" />
+      <param name="subscribe_depth"      type="bool"   value="true" />
+      <param name="subscribe_scan"       type="bool"   value="$(arg use_scan)" />
+      <param name="approx_sync"          type="bool"   value="true" />
+      <param name="wait_for_transform_duration" type="double" value="0.2" />
+
+      <remap from="rgb/image"       to="$(arg rgb_topic)" />
+      <remap from="depth/image"     to="$(arg depth_topic)" />
+      <remap from="rgb/camera_info" to="$(arg camera_info_topic)" />
+      <remap from="scan"            to="$(arg scan_topic)" />
+      <remap from="odom"            to="$(arg odom_topic)" />
+    </node>
+
+  </group>
+
+</launch>

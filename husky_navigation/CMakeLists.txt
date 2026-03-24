@@ -5,6 +5,11 @@ find_package(catkin REQUIRED)
 
 catkin_package()
 
+catkin_install_python(PROGRAMS
+  scripts/send_goal.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+
 if (CATKIN_ENABLE_TESTING)
   find_package(roslaunch REQUIRED)
   roslaunch_add_file_check(launch)

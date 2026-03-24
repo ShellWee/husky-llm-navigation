@@ -1,0 +1,3 @@
+**/__pycache__/
+*.pyc
+husky_gazebo/models/psu_test/meshes/psu_test.obj

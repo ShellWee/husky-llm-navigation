@@ -1,0 +1,20 @@
+# LLM Navigation Configuration
+
+# Scene Graph
+scene_graph_path: "$(find husky_gazebo)/scene_graph_test_door.json"
+
+# Coordinate alignment: Scene Graph origin offset
+# The Husky spawns at Gazebo position (35.335, 33.19), which is (0, 0) in robot odom/map.
+# To convert Scene Graph coords to robot map coords: map_x = sg_x - offset_x
+origin_offset_x: 35.335
+origin_offset_y: 33.19
+
+# OpenAI
+openai_model: "gpt-4o"
+
+# Navigation
+approach_distance: 2.0    # meters from target to plan goal
+max_iterations: 1         # max replan iterations
+
+# Camera
+camera_topic: "/realsense/color/image_raw"

@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+  LLM Agent Navigation System for Husky.
+  Provides interactive text input for LLM-powered Scene Graph navigation.
+
+  Prerequisites:
+    - pip install langchain langchain-openai openai opencv-python
+    - export OPENAI_API_KEY="your-api-key"
+    - RTAB-Map SLAM navigation must be running
+
+  Usage:
+    roslaunch husky_llm_navigation llm_navigation.launch
+-->
+<launch>
+
+  <!-- Load configuration -->
+  <arg name="scene_graph_path" default="$(find husky_gazebo)/scene_graph_test_door.json" />
+  <arg name="origin_offset_x"  default="35.335" />
+  <arg name="origin_offset_y"  default="33.19" />
+  <arg name="openai_model"     default="gpt-4o" />
+  <arg name="max_iterations"   default="5" />
+  <arg name="approach_distance" default="2.0" />
+  <arg name="camera_topic"     default="/realsense/color/image_raw" />
+
+  <node pkg="husky_llm_navigation" type="llm_navigation_node.py"
+        name="llm_navigation_node" output="screen" launch-prefix="">
+    <param name="scene_graph_path"  value="$(arg scene_graph_path)" />
+    <param name="origin_offset_x"   value="$(arg origin_offset_x)" />
+    <param name="origin_offset_y"   value="$(arg origin_offset_y)" />
+    <param name="openai_model"      value="$(arg openai_model)" />
+    <param name="max_iterations"    value="$(arg max_iterations)" />
+    <param name="approach_distance" value="$(arg approach_distance)" />
+    <param name="camera_topic"      value="$(arg camera_topic)" />
+  </node>
+
+</launch>
